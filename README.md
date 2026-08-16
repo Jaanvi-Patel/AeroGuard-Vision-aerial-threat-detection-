@@ -1,102 +1,44 @@
-# MD Simulation Pipeline — FastAPI
+# 📡 AeroGuard Vision — Aerial Threat Detection
 
-Convert your bash pipeline into a web API + UI.
+A Streamlit web app that classifies sky-surveillance images as either a **Drone** or a **Bird**, built on a MobileNetV2 transfer-learning model.
 
----
+![Python](https://img.shields.io/badge/python-3.11-blue)
+![Streamlit](https://img.shields.io/badge/streamlit-app-red)
+![TensorFlow](https://img.shields.io/badge/tensorflow-2.15-orange)
 
-## Project Structure
+## About
+
+Distinguishing drones from birds in aerial imagery is a common early step in airspace-monitoring and surveillance systems. This project uses a fine-tuned MobileNetV2 image classifier, wrapped in a Streamlit interface, so any uploaded sky image gets an instant Drone/Bird verdict with a confidence score.
+
+> This is a demonstration project and has not been validated for production or safety-critical use.
+
+## Model
+
+- **Architecture:** MobileNetV2 (ImageNet weights, frozen base) + GlobalAveragePooling2D + Dense(128, ReLU) + Dropout(0.5) + Dense(1, sigmoid)
+- **Input size:** 224×224 RGB
+- **Classes:** `Bird` (0), `Drone` (1)
+
+## Project structure
 
 ```
-md-simulations/
-├── gromacs/                          # GROMACS submodule (unchanged)
-├── data/
-│   ├── run_md_pipeline_general.sh    # Your existing pipeline script (unchanged)
-│   ├── run_mmgbsa_module.sh          # Your existing MM/GBSA script (unchanged)
-│   └── <job_id>/                     # Auto-created per job
-├── md-api/
-│   ├── main.py                       # FastAPI app
-│   ├── static/
-│   │   └── index.html                # Web UI
-│   ├── requirements.txt
-│   └── Dockerfile_fastapi            # New Dockerfile
+.
+├── app.py                     # Streamlit app
+├── bird_vs_drone_model.h5     # Trained Keras model
+├── main_code.ipynb            # Training & evaluation notebook
+├── requirements.txt
+├── .gitignore
+└── README.md
 ```
 
----
+## Setup & run locally
 
-## Build & Run
-
-### Build Docker image
 ```bash
-cd ~/md-simulations
-docker build -f md-api/Dockerfile_fastapi -t md-pipeline-api .
+git clone https://github.com/Jaanvi-Patel/AeroGuard-Vision-aerial-threat-detection-.git
+cd AeroGuard-Vision-aerial-threat-detection-
+python -m venv venv
+venv\Scripts\activate      # Mac/Linux: source venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py
 ```
 
-### Run container (with GPU)
-```bash
-docker run --gpus all \
-  -p 8000:8000 \
-  -v $(pwd)/data:/workspace/data \
-  md-pipeline-api
-```
-
-### Open in browser
-```
-http://localhost:8000
-```
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/pipeline/run` | Start full MD pipeline |
-| `POST` | `/api/mmgbsa/run/{job_id}` | Run MM/GBSA on existing job |
-| `GET`  | `/api/jobs` | List all jobs |
-| `GET`  | `/api/jobs/{job_id}/status` | Poll job status + progress |
-| `GET`  | `/api/jobs/{job_id}/logs?tail=100` | Fetch log lines |
-| `GET`  | `/api/jobs/{job_id}/results` | List result files + binding energy |
-| `GET`  | `/api/jobs/{job_id}/download/{filename}` | Download a file |
-| `DELETE` | `/api/jobs/{job_id}` | Delete job folder |
-| `GET`  | `/api/health` | Check tool availability |
-
-### Submit pipeline (curl example)
-```bash
-# Complex mode (single PDB)
-curl -X POST http://localhost:8000/api/pipeline/run \
-  -F "mode=complex" \
-  -F "pdb_file=@protein_ligand_complex.pdb"
-
-# Separate mode
-curl -X POST http://localhost:8000/api/pipeline/run \
-  -F "mode=separate" \
-  -F "pdb_file=@protein.pdb" \
-  -F "ligand_file=@ligand.sdf"
-
-# Response: {"job_id": "a3f92b01", "status": "queued"}
-```
-
-### Poll status
-```bash
-curl http://localhost:8000/api/jobs/a3f92b01/status
-# {"status": "running", "step": "NVT equilibration", "progress": 70}
-```
-
----
-
-## How Job IDs Work
-
-Each pipeline run gets a unique 8-character job ID (e.g. `a3f92b01`).
-Files are stored at `/workspace/data/<job_id>/`.
-Status is persisted to `/workspace/data/<job_id>/job_status.json` so it
-survives container restarts.
-
----
-
-## Web UI Features
-
-- **Run Pipeline** — upload files, choose mode, launch
-- **Jobs** — list all jobs with status, progress bar, quick-delete
-- **Monitor** — live log streaming + animated pipeline step visualization
-- **Results** — binding energy (ΔG), download XVG + MM/GBSA files
-- **Health Check** — verify gmx, acpype, obabel, gmx_MMPBSA are available
+The app opens at `http://localhost:8501`.
